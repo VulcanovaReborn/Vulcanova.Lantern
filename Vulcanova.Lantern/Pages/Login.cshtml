@@ -1,0 +1,13 @@
+@page
+@model LoginModel
+@{ ViewData["Title"] = "Logowanie"; }
+<section class="panel login">
+    <img src="~/icon.svg" alt="" width="64" height="64">
+    <h1>Lantern</h1>
+    <form method="post">
+        <div asp-validation-summary="ModelOnly" class="error"></div>
+        <label>Nazwa <input asp-for="Name" autocomplete="username" autofocus required></label>
+        <label>Hasło <input asp-for="Password" type="password" autocomplete="current-password" required></label>
+        <button>Zaloguj</button>
+    </form>
+</section>

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <meta name="color-scheme" content="light dark">
+    <title>@ViewData["Title"] – Lantern</title>
+    <link rel="icon" href="~/icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="~/lantern.css" asp-append-version="true">
+</head>
+<body>
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <header class="bar">
+        <a class="brand" asp-page="/Index"><img src="~/icon.svg" alt="" width="28" height="28">Lantern</a>
+        <nav>
+            <a asp-page="/Index">Komunikaty</a>
+            <a asp-page="/Users">Użytkownicy</a>
+            <a asp-page="/Settings">Ustawienia</a>
+        </nav>
+        <form method="post" asp-page="/Logout"><button class="quiet">Wyloguj</button></form>
+    </header>
+}
+<main>
+    @if (TempData["Message"] is string message)
+    {
+        <p class="toast" role="status">@message</p>
+    }
+    @RenderBody()
+</main>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

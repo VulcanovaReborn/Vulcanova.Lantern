@@ -1,0 +1,34 @@
+@page
+@model UsersModel
+@{ ViewData["Title"] = "Użytkownicy"; }
+<h1>Użytkownicy</h1>
+<ul class="tiles">
+    <li><strong>@Model.Statistics.Day</strong> w ciągu doby</li>
+    <li><strong>@Model.Statistics.Week</strong> w ciągu 7 dni</li>
+    <li><strong>@Model.Statistics.Month</strong> w ciągu 30 dni</li>
+    <li><strong>@Model.Statistics.Total</strong> w ciągu roku</li>
+</ul>
+<p class="hint">Liczone są instalacje aplikacji. Ponowna instalacja albo drugie urządzenie to nowy użytkownik, a kilka kont w jednej aplikacji to nadal jeden.</p>
+@foreach (var (title, groups) in new[] { ("Wersje aplikacji", Model.Statistics.ByAppVersion), ("Wersje systemu", Model.Statistics.ByOsVersion) })
+{
+    <section class="panel">
+        <h2>@title, ostatnie 30 dni</h2>
+        @if (groups.Count == 0)
+        {
+            <p class="empty">Brak danych.</p>
+        }
+        else
+        {
+            <table>
+                @foreach (var group in groups)
+                {
+                    <tr>
+                        <th scope="row">@(group.Platform == "ios" ? "iOS" : "Android") @(group.Version == "other" ? "inne" : group.Version)</th>
+                        <td><meter min="0" max="@Model.Statistics.Month" value="@group.Count"></meter></td>
+                        <td>@group.Count</td>
+                    </tr>
+                }
+            </table>
+        }
+    </section>
+}

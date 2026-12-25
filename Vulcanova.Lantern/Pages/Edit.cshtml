@@ -1,0 +1,98 @@
+@page "/notices/{id:guid?}"
+@model EditModel
+@inject Microsoft.Extensions.Options.IOptions<LanternOptions> Options
+@{
+    ViewData["Title"] = Model.IsNew ? "Nowy komunikat" : "Edycja komunikatu";
+}
+<h1>@ViewData["Title"]</h1>
+<form method="post" class="editor">
+    <div class="fields">
+        <div asp-validation-summary="All" class="error"></div>
+
+        <fieldset>
+            <legend>Treść</legend>
+            <label>Ważność
+                <select asp-for="Form.Level" id="level">
+                    <option value="Info">Informacja</option>
+                    <option value="Warning">Ostrzeżenie</option>
+                    <option value="Critical">Pilne</option>
+                </select>
+            </label>
+            <div class="pair">
+                <label>Tytuł <input asp-for="Form.TitlePl" id="title" maxlength="80" required></label>
+                <label>Tytuł po angielsku <input asp-for="Form.TitleEn" maxlength="80"></label>
+                <label>Treść karty <textarea asp-for="Form.SummaryPl" id="summary" rows="3" maxlength="400" required></textarea></label>
+                <label>Treść karty po angielsku <textarea asp-for="Form.SummaryEn" rows="3" maxlength="400"></textarea></label>
+            </div>
+            <p class="hint">Bez wersji angielskiej wszyscy zobaczą polską.</p>
+        </fieldset>
+
+        <fieldset>
+            <legend>Po dotknięciu karty</legend>
+            <label>Otwórz link <input asp-for="Form.Link" id="link" type="url" placeholder="https://"></label>
+            <p class="hint">Albo pokaż szczegóły w aplikacji. Działa Markdown: **pogrubienie**, listy i [linki](https://…).</p>
+            <div class="pair">
+                <label>Szczegóły <textarea asp-for="Form.DetailsPl" id="details" rows="6"></textarea></label>
+                <label>Szczegóły po angielsku <textarea asp-for="Form.DetailsEn" rows="6"></textarea></label>
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend>Termin</legend>
+            <div class="pair">
+                <label>Początek <input asp-for="Form.StartsAt" type="datetime-local"></label>
+                <label>Koniec <input asp-for="Form.EndsAt" type="datetime-local"></label>
+            </div>
+            <p class="hint">Puste pole oznacza brak ograniczenia. Czas: @Options.Value.TimeZone.</p>
+        </fieldset>
+
+        <fieldset>
+            <legend>Odbiorcy</legend>
+            <div class="pair">
+                <label>Najniższa wersja aplikacji <input asp-for="Form.AppFrom" placeholder="dowolna"></label>
+                <label>Najwyższa wersja aplikacji <input asp-for="Form.AppTo" placeholder="dowolna"></label>
+            </div>
+            <div class="platform">
+                <label class="check"><input asp-for="Form.OnIos"> iOS</label>
+                <label>od <input asp-for="Form.IosFrom" placeholder="dowolna"></label>
+                <label>do <input asp-for="Form.IosTo" placeholder="dowolna"></label>
+            </div>
+            <div class="platform">
+                <label class="check"><input asp-for="Form.OnAndroid"> Android</label>
+                <label>od <input asp-for="Form.AndroidFrom" placeholder="dowolna"></label>
+                <label>do <input asp-for="Form.AndroidTo" placeholder="dowolna"></label>
+            </div>
+            <p class="hint">Wersje graniczne też się liczą: „do 17” obejmuje 17.0, 17.5 i każdą inną 17.</p>
+            <p class="hint">Bez zaznaczonego systemu komunikat trafia na oba.</p>
+            <div class="checks">
+                @foreach (var (id, name) in Options.Value.Registers)
+                {
+                    <label class="check"><input type="checkbox" name="Form.Registers" value="@id" checked="@Model.Form.Registers.Contains(id)"> @name</label>
+                }
+            </div>
+            <p class="hint">Bez zaznaczonego dziennika komunikat widzą użytkownicy każdego.</p>
+        </fieldset>
+    </div>
+
+    <aside>
+        <h2>Podgląd</h2>
+        <div class="phone">
+            <div class="card" id="preview" data-level="info">
+                <strong id="preview-title"></strong>
+                <button type="button" class="close" id="preview-close" aria-label="Zamknij" tabindex="-1">×</button>
+                <span id="preview-summary"></span>
+                <span id="preview-more">Dowiedz się więcej</span>
+            </div>
+        </div>
+        <label class="check"><input asp-for="Form.CanDismiss" id="can-dismiss"> Można zamknąć</label>
+        <label class="check"><input asp-for="Form.IsPublished"> Opublikowany</label>
+        <button>Zapisz</button>
+    </aside>
+</form>
+@if (!Model.IsNew)
+{
+    <form method="post" asp-page-handler="Delete" class="delete" data-confirm="Usunąć ten komunikat? Tego nie da się cofnąć.">
+        <button class="danger">Usuń komunikat</button>
+    </form>
+}
+@section Scripts { <script src="~/editor.js" asp-append-version="true"></script> }

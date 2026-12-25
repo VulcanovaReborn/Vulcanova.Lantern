@@ -1,0 +1,51 @@
+@page
+@model SettingsModel
+@{ ViewData["Title"] = "Ustawienia"; }
+<h1>Ustawienia</h1>
+<div asp-validation-summary="All" class="error"></div>
+@if (Model.GeneratedPassword != null)
+{
+    <p class="toast" role="status">Jednorazowe hasło konta <strong>@Model.GeneratedFor</strong>: <code>@Model.GeneratedPassword</code><br>Zapisz je teraz, nie pokaże się ponownie.</p>
+}
+<section class="panel">
+    <h2>Zmiana hasła</h2>
+    @if (Model.Current.MustChangePassword)
+    {
+        <p>To hasło jest jednorazowe. Ustaw własne, żeby przejść dalej.</p>
+    }
+    <form method="post" asp-page-handler="Password">
+        <label>Obecne hasło <input name="current" type="password" autocomplete="current-password" required></label>
+        <label>Nowe hasło, co najmniej @SettingsModel.MinPasswordLength znaków
+            <input name="password" type="password" autocomplete="new-password" minlength="@SettingsModel.MinPasswordLength" maxlength="200" required></label>
+        <button>Zmień hasło</button>
+    </form>
+</section>
+@if (!Model.Current.MustChangePassword)
+{
+    <section class="panel">
+        <h2>Konta</h2>
+        <ul class="accounts">
+            @foreach (var admin in Model.Admins)
+            {
+                <li>
+                    <span>@admin.Name</span>
+                    @if (admin.Id == Model.Current.Id)
+                    {
+                        <small>to Ty</small>
+                    }
+                    else
+                    {
+                        <form method="post" asp-page-handler="Remove" asp-route-id="@admin.Id" data-confirm="Usunąć konto @admin.Name?">
+                            <button class="quiet">Usuń</button>
+                        </form>
+                    }
+                </li>
+            }
+        </ul>
+        <form method="post" asp-page-handler="Add">
+            <label>Nazwa nowego konta <input name="name" maxlength="40" autocomplete="off" required></label>
+            <button>Dodaj konto</button>
+        </form>
+    </section>
+}
+@section Scripts { <script src="~/editor.js" asp-append-version="true"></script> }

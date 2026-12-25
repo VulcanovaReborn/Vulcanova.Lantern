@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Vulcanova.Lantern.Tests/Vulcanova.Lantern.Tests.csproj" />
+  <Project Path="Vulcanova.Lantern/Vulcanova.Lantern.csproj" />
+</Solution>

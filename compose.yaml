@@ -1,0 +1,14 @@
+services:
+  lantern:
+    build: .
+    ports:
+      - "${LANTERN_BIND:-127.0.0.1}:5290:8080"
+    environment:
+      Lantern__MetricsToken: ${LANTERN_METRICS_TOKEN:-}
+      Lantern__ResetPasswordOf: ${LANTERN_RESET_PASSWORD_OF:-}
+    volumes:
+      - lantern-data:/data
+    restart: unless-stopped
+
+volumes:
+  lantern-data:

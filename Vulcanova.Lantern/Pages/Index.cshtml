@@ -1,0 +1,27 @@
+@page
+@model IndexModel
+@{ ViewData["Title"] = "Komunikaty"; }
+<div class="heading">
+    <h1>Komunikaty</h1>
+    <a class="button" asp-page="/Edit" asp-route-id="">Nowy komunikat</a>
+</div>
+@if (Model.Groups.Count == 0)
+{
+    <p class="empty">Nie ma jeszcze żadnego komunikatu.</p>
+}
+@foreach (var (status, notices) in Model.Groups)
+{
+    <h2>@IndexModel.GetName(status) <span class="count">@notices.Count</span></h2>
+    <ul class="notices">
+        @foreach (var notice in notices)
+        {
+            <li>
+                <a class="notice" data-level="@notice.Level.ToString().ToLowerInvariant()" asp-page="/Edit" asp-route-id="@notice.Id">
+                    <strong>@notice.Title.Pl</strong>
+                    <span>@notice.Summary.Pl</span>
+                    <small>@Model.Describe(notice)</small>
+                </a>
+            </li>
+        }
+    </ul>
+}
