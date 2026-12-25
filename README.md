@@ -5,9 +5,13 @@ Komunikaty wyświetlane w aplikacji Vulcanova niezależnie od jej aktualizacji (
 ## Uruchomienie
 
 ```bash
-docker compose up -d --build
+docker compose up -d
 docker compose logs lantern
 ```
+
+Compose pobiera gotowy obraz `ghcr.io/vulcanovareborn/lantern`. Aktualizacja to `docker compose pull && docker compose up -d`, a własna kompilacja to `docker compose up -d --build`.
+
+Dopóki paczka w GitHub Container Registry jest prywatna, serwer musi się raz zalogować: `docker login ghcr.io` z nazwą użytkownika GitHub i tokenem z uprawnieniem `read:packages`. Zamiast tego można zmienić widoczność paczki na publiczną.
 
 Panel działa pod adresem `http://127.0.0.1:5290`. Pierwsze uruchomienie tworzy konto `admin` i wypisuje w logach jednorazowe hasło, które trzeba zmienić po zalogowaniu. Dane są w wolumenie `lantern-data`.
 
@@ -32,8 +36,12 @@ scrape_configs:
     authorization:
       credentials: TOKEN
     static_configs:
-      - targets: ["lantern.example.com"]
+      - targets: ["lantern.naplet.ovh"]
 ```
+
+## GitHub Actions
+
+Każdy pull request i push do `main` buduje projekt, uruchamia testy i buduje obraz. Nowszy push przerywa budowanie poprzedniego. Po pushu do `main` obraz trafia do GitHub Container Registry z tagami `latest` i `sha-<commit>`.
 
 ## Testy
 

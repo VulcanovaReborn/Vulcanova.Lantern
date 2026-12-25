@@ -19,9 +19,9 @@ public sealed class Notice
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public NoticeLevel Level { get; set; }
-    public LocalizedText Title { get; set; } = new();
-    public LocalizedText Summary { get; set; } = new();
-    public LocalizedText Details { get; set; } = new();
+    public string Title { get; set; } = "";
+    public string Summary { get; set; } = "";
+    public string? Details { get; set; }
     public string? Link { get; set; }
     public bool CanDismiss { get; set; } = true;
     public bool IsPublished { get; set; }
@@ -46,12 +46,6 @@ public sealed class Notice
 
         return StartsAt > utcNow ? NoticeStatus.Planned : NoticeStatus.Active;
     }
-}
-
-public sealed class LocalizedText
-{
-    public string? Pl { get; set; }
-    public string? En { get; set; }
 }
 
 public class VersionRange

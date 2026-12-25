@@ -16,33 +16,24 @@ public sealed record NoticeListDto(IReadOnlyList<NoticeDto> Notices);
 public sealed record NoticeDto(
     Guid Id,
     string Level,
-    LocalizedText Title,
-    LocalizedText Summary,
-    LocalizedText? Details,
+    string Title,
+    string Summary,
+    string? Details,
     string? Link,
     bool CanDismiss,
     DateTime? EndsAt,
     NoticeAudienceDto Audience)
 {
-    public static NoticeDto From(Notice notice)
-    {
-        var details = new LocalizedText
-        {
-            Pl = NoticeMarkdown.ToHtml(notice.Details.Pl),
-            En = NoticeMarkdown.ToHtml(notice.Details.En)
-        };
-
-        return new NoticeDto(
-            notice.Id,
-            notice.Level.ToString().ToLowerInvariant(),
-            notice.Title,
-            notice.Summary,
-            details.Pl == null && details.En == null ? null : details,
-            notice.Link,
-            notice.CanDismiss,
-            notice.EndsAt,
-            new NoticeAudienceDto(notice.AppVersion, notice.Platforms, notice.Registers));
-    }
+    public static NoticeDto From(Notice notice) => new(
+        notice.Id,
+        notice.Level.ToString().ToLowerInvariant(),
+        notice.Title,
+        notice.Summary,
+        NoticeMarkdown.ToHtml(notice.Details),
+        notice.Link,
+        notice.CanDismiss,
+        notice.EndsAt,
+        new NoticeAudienceDto(notice.AppVersion, notice.Platforms, notice.Registers));
 }
 
 public sealed record NoticeAudienceDto(

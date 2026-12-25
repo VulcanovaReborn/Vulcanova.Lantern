@@ -17,8 +17,8 @@
         {
             <li>
                 <a class="notice" data-level="@notice.Level.ToString().ToLowerInvariant()" asp-page="/Edit" asp-route-id="@notice.Id">
-                    <strong>@notice.Title.Pl</strong>
-                    <span>@notice.Summary.Pl</span>
+                    <strong>@notice.Title</strong>
+                    <span>@notice.Summary</span>
                     <small>@Model.Describe(notice)</small>
                 </a>
             </li>

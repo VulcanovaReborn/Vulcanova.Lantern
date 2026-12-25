@@ -12,23 +12,14 @@ public sealed class NoticeForm : IValidatableObject
 
     [Required(ErrorMessage = "Podaj tytuł.")]
     [StringLength(80, ErrorMessage = "Tytuł może mieć najwyżej 80 znaków.")]
-    public string? TitlePl { get; set; }
-
-    [StringLength(80, ErrorMessage = "Tytuł może mieć najwyżej 80 znaków.")]
-    public string? TitleEn { get; set; }
+    public string? Title { get; set; }
 
     [Required(ErrorMessage = "Podaj treść.")]
     [StringLength(400, ErrorMessage = "Treść może mieć najwyżej 400 znaków.")]
-    public string? SummaryPl { get; set => field = NormalizeLines(value); }
-
-    [StringLength(400, ErrorMessage = "Treść może mieć najwyżej 400 znaków.")]
-    public string? SummaryEn { get; set => field = NormalizeLines(value); }
+    public string? Summary { get; set => field = NormalizeLines(value); }
 
     [StringLength(20000, ErrorMessage = "Szczegóły mogą mieć najwyżej 20 000 znaków.")]
-    public string? DetailsPl { get; set => field = NormalizeLines(value); }
-
-    [StringLength(20000, ErrorMessage = "Szczegóły mogą mieć najwyżej 20 000 znaków.")]
-    public string? DetailsEn { get; set => field = NormalizeLines(value); }
+    public string? Details { get; set => field = NormalizeLines(value); }
 
     [StringLength(2000, ErrorMessage = "Link jest za długi.")]
     public string? Link { get; set; }
@@ -74,12 +65,9 @@ public sealed class NoticeForm : IValidatableObject
         return new NoticeForm
         {
             Level = notice.Level,
-            TitlePl = notice.Title.Pl,
-            TitleEn = notice.Title.En,
-            SummaryPl = notice.Summary.Pl,
-            SummaryEn = notice.Summary.En,
-            DetailsPl = notice.Details.Pl,
-            DetailsEn = notice.Details.En,
+            Title = notice.Title,
+            Summary = notice.Summary,
+            Details = notice.Details,
             Link = notice.Link,
             CanDismiss = notice.CanDismiss,
             IsPublished = notice.IsPublished,
@@ -100,9 +88,9 @@ public sealed class NoticeForm : IValidatableObject
     public void ApplyTo(Notice notice, TimeZoneInfo zone)
     {
         notice.Level = Level;
-        notice.Title = new LocalizedText { Pl = Clean(TitlePl), En = Clean(TitleEn) };
-        notice.Summary = new LocalizedText { Pl = Clean(SummaryPl), En = Clean(SummaryEn) };
-        notice.Details = new LocalizedText { Pl = Clean(DetailsPl), En = Clean(DetailsEn) };
+        notice.Title = Clean(Title) ?? "";
+        notice.Summary = Clean(Summary) ?? "";
+        notice.Details = Clean(Details);
         notice.Link = Clean(Link);
         notice.CanDismiss = CanDismiss;
         notice.IsPublished = IsPublished;
@@ -131,7 +119,7 @@ public sealed class NoticeForm : IValidatableObject
             yield return new ValidationResult("Link musi zaczynać się od https://.", [nameof(Link)]);
         }
 
-        if (!string.IsNullOrWhiteSpace(Link) && !string.IsNullOrWhiteSpace($"{DetailsPl}{DetailsEn}"))
+        if (!string.IsNullOrWhiteSpace(Link) && !string.IsNullOrWhiteSpace(Details))
         {
             yield return new ValidationResult("Dotknięcie karty otwiera albo link, albo szczegóły. Zostaw jedno z nich.", [nameof(Link)]);
         }

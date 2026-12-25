@@ -18,23 +18,15 @@
                     <option value="Critical">Pilne</option>
                 </select>
             </label>
-            <div class="pair">
-                <label>Tytuł <input asp-for="Form.TitlePl" id="title" maxlength="80" required></label>
-                <label>Tytuł po angielsku <input asp-for="Form.TitleEn" maxlength="80"></label>
-                <label>Treść karty <textarea asp-for="Form.SummaryPl" id="summary" rows="3" maxlength="400" required></textarea></label>
-                <label>Treść karty po angielsku <textarea asp-for="Form.SummaryEn" rows="3" maxlength="400"></textarea></label>
-            </div>
-            <p class="hint">Bez wersji angielskiej wszyscy zobaczą polską.</p>
+            <label>Tytuł <input asp-for="Form.Title" id="title" maxlength="80" required></label>
+            <label>Treść karty <textarea asp-for="Form.Summary" id="summary" rows="3" maxlength="400" required></textarea></label>
         </fieldset>
 
         <fieldset>
             <legend>Po dotknięciu karty</legend>
             <label>Otwórz link <input asp-for="Form.Link" id="link" type="url" placeholder="https://"></label>
             <p class="hint">Albo pokaż szczegóły w aplikacji. Działa Markdown: **pogrubienie**, listy i [linki](https://…).</p>
-            <div class="pair">
-                <label>Szczegóły <textarea asp-for="Form.DetailsPl" id="details" rows="6"></textarea></label>
-                <label>Szczegóły po angielsku <textarea asp-for="Form.DetailsEn" rows="6"></textarea></label>
-            </div>
+            <label>Szczegóły <textarea asp-for="Form.Details" id="details" rows="6"></textarea></label>
         </fieldset>
 
         <fieldset>

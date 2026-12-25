@@ -57,7 +57,7 @@ public sealed class LanternTests : IDisposable
 
         var notices = await GetNoticesAsync();
 
-        Assert.Equal(["critical", "running", "info"], notices.Select(x => (string)x!["title"]!["pl"]!));
+        Assert.Equal(["critical", "running", "info"], notices.Select(x => (string)x!["title"]!));
         Assert.Equal("warning", (string)notices[1]!["level"]!);
         Assert.EndsWith("Z", (string)notices[1]!["endsAt"]!);
     }
@@ -108,8 +108,8 @@ public sealed class LanternTests : IDisposable
         using var client = await CreateSignedInClientAsync();
 
         var saved = await PostAsync(client, "/notices", "/notices",
-            ("Form.Level", "Critical"), ("Form.TitlePl", " Aktualizacja "), ("Form.SummaryPl", new string('a', 199) + "\r\n" + new string('b', 200)),
-            ("Form.DetailsPl", "**Ważne** [sklep](https://example.com) [zły](javascript:alert(1)) <script>x</script> ![o](https://example.com/a.png)"),
+            ("Form.Level", "Critical"), ("Form.Title", " Aktualizacja "), ("Form.Summary", new string('a', 199) + "\r\n" + new string('b', 200)),
+            ("Form.Details", "**Ważne** [sklep](https://example.com) [zły](javascript:alert(1)) <script>x</script> ![o](https://example.com/a.png)"),
             ("Form.CanDismiss", "false"), ("Form.IsPublished", "true"),
             ("Form.StartsAt", "2026-07-01T12:00"), ("Form.AppTo", "1.2"),
             ("Form.OnIos", "true"), ("Form.IosFrom", "16"), ("Form.Registers", "librus"));
@@ -122,13 +122,13 @@ public sealed class LanternTests : IDisposable
         notice.StartsAt = null;
         Store.Save(notice);
         var json = (await GetNoticesAsync()).Single()!;
-        Assert.Equal("Aktualizacja", (string)json["title"]!["pl"]!);
+        Assert.Equal("Aktualizacja", (string)json["title"]!);
         Assert.False((bool)json["canDismiss"]!);
         Assert.Equal("1.2", (string)json["audience"]!["appVersion"]!["to"]!);
         Assert.Equal("""[{"name":"ios","from":"16","to":null}]""", json["audience"]!["platforms"]!.ToJsonString());
         Assert.Equal("""["librus"]""", json["audience"]!["registers"]!.ToJsonString());
 
-        var details = (string)json["details"]!["pl"]!;
+        var details = (string)json["details"]!;
         Assert.Contains("<strong>Ważne</strong>", details);
         Assert.Contains("href=\"https://example.com\"", details);
         Assert.DoesNotContain("javascript", details);
@@ -140,7 +140,7 @@ public sealed class LanternTests : IDisposable
     }
 
     [Theory]
-    [InlineData("Form.TitlePl", "")]
+    [InlineData("Form.Title", "")]
     [InlineData("Form.Link", "javascript:alert(1)")]
     [InlineData("Form.EndsAt", "2026-07-01T11:00")]
     [InlineData("Form.EndsAt", "2027-03-28T02:30")]
@@ -153,7 +153,7 @@ public sealed class LanternTests : IDisposable
         using var client = await CreateSignedInClientAsync();
         var fields = new Dictionary<string, string>
         {
-            ["Form.TitlePl"] = "Tytuł", ["Form.SummaryPl"] = "Treść", ["Form.StartsAt"] = "2026-07-01T12:00", ["Form.AppTo"] = "1.10",
+            ["Form.Title"] = "Tytuł", ["Form.Summary"] = "Treść", ["Form.StartsAt"] = "2026-07-01T12:00", ["Form.AppTo"] = "1.10",
             [field] = value
         };
 
@@ -168,7 +168,7 @@ public sealed class LanternTests : IDisposable
     {
         Save("full", x =>
         {
-            x.Title.En = "English";
+            x.Details = "- a\n- b";
             x.EndsAt = new DateTime(2030, 1, 1, 12, 0, 0, DateTimeKind.Utc);
             x.AppVersion.From = "1.0";
             x.Platforms = [new PlatformTarget { Name = "android", To = "14" }];
@@ -232,7 +232,7 @@ public sealed class LanternTests : IDisposable
 
     private void Save(string title, Action<Notice>? change = null)
     {
-        var notice = new Notice { IsPublished = true, CreatedAt = DateTime.UtcNow, Title = { Pl = title }, Summary = { Pl = title } };
+        var notice = new Notice { IsPublished = true, CreatedAt = DateTime.UtcNow, Title = title, Summary = title };
         change?.Invoke(notice);
         Store.Save(notice);
     }
