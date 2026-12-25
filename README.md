@@ -1,6 +1,6 @@
 # Lantern
 
-Komunikaty wyświetlane w aplikacji Vulcanova niezależnie od jej aktualizacji (np. przerwa techniczna, wymagana aktualizacja) oraz liczba użytkowników.
+Komunikaty wyświetlane w aplikacji Vulcanova niezależnie od jej aktualizacji (np. przerwa techniczna, wymagana aktualizacja) liczba użytkowników oraz raporty o błędach aplikacji.
 
 ## Uruchomienie
 
@@ -24,6 +24,10 @@ Zapomniane hasło: ustaw w `.env` `LANTERN_RESET_PASSWORD_OF=admin`, uruchom `do
 `GET /api/notices` zwraca widoczne teraz komunikaty. Aplikacja sama wybiera te, które pasują do jej wersji, systemu i dzienników.
 
 `POST /api/installs` przyjmuje raz dziennie losowy identyfikator instalacji, system z numerem głównej wersji i wersję aplikacji. Adres IP nie jest zapisywany, a instalacja niewidziana od roku jest usuwana.
+
+`POST /api/errors` przyjmuje rodzaj błędu, miejsce w kodzie, system z numerem głównej wersji i wersję aplikacji. Treść komunikatu błędu i identyfikator instalacji nie są wysyłane, a adres IP nie jest zapisywany. Takie same błędy są łączone, zostaje najwyżej 500 ostatnio widzianych, a niewidziane od 90 dni znikają.
+
+Użytkownik może w aplikacji osobno wyłączyć liczenie instalacji, raporty o błędach i raporty o awariach.
 
 ## Prometheus
 

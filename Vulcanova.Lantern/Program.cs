@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Options;
 using Vulcanova.Lantern;
 using Vulcanova.Lantern.Accounts;
+using Vulcanova.Lantern.Errors;
 using Vulcanova.Lantern.Installs;
 using Vulcanova.Lantern.Notices;
 
@@ -35,6 +36,7 @@ builder.Services.AddSingleton(services =>
 builder.Services.AddSingleton<NoticeStore>();
 builder.Services.AddSingleton<AdminStore>();
 builder.Services.AddSingleton<InstallStore>();
+builder.Services.AddSingleton<ErrorStore>();
 
 builder.Services.AddDataProtection().SetApplicationName("Lantern");
 builder.Services.AddOptions<Microsoft.AspNetCore.DataProtection.KeyManagement.KeyManagementOptions>()
@@ -60,6 +62,7 @@ builder.Services.AddRateLimiter(options =>
         int? limit = !HttpMethods.IsPost(context.Request.Method) ? null
             : context.Request.Path.StartsWithSegments("/login") ? 10
             : context.Request.Path.StartsWithSegments(InstallsApi.Path) ? 300
+            : context.Request.Path.StartsWithSegments(ErrorsApi.Path) ? 200
             : null;
 
         return limit is { } permits
@@ -109,6 +112,7 @@ app.Use((context, next) =>
 
 app.MapNoticesApi();
 app.MapInstallsApi();
+app.MapErrorsApi();
 app.MapMetrics();
 app.MapRazorPages();
 

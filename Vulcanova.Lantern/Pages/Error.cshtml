@@ -1,0 +1,37 @@
+@page "/errors/{id}"
+@model ErrorModel
+@{
+    var error = Model.Report;
+    ViewData["Title"] = "Błąd";
+}
+<p><a asp-page="/Errors">Wszystkie błędy</a></p>
+<h1 class="long">@error.Type</h1>
+<ul class="tiles">
+    <li><strong>@error.Count</strong> @(error.IsCrash ? "awarii" : "zgłoszeń")</li>
+    <li><strong class="date">@Model.Format(error.FirstSeenAt)</strong> pierwszy raz</li>
+    <li><strong class="date">@Model.Format(error.LastSeenAt)</strong> ostatni raz</li>
+</ul>
+<section class="panel">
+    <h2>Miejsce w kodzie</h2>
+    <pre>@error.Details</pre>
+</section>
+@foreach (var (title, versions) in new[] { ("Wersje aplikacji", error.AppVersions), ("Wersje systemu", error.OsVersions) })
+{
+    <section class="panel">
+        <h2>@title</h2>
+        <table>
+            @foreach (var version in versions.OrderByDescending(x => x.Count))
+            {
+                <tr>
+                    <th scope="row">@ErrorsModel.GetPlatformName(version.Platform) @version.Version</th>
+                    <td><meter min="0" max="@error.Count" value="@version.Count"></meter></td>
+                    <td>@version.Count</td>
+                </tr>
+            }
+        </table>
+    </section>
+}
+<form method="post">
+    <button class="danger">Usuń</button>
+</form>
+<p class="hint">Usuń błąd po naprawieniu. Jeśli wróci, pojawi się tu od nowa.</p>

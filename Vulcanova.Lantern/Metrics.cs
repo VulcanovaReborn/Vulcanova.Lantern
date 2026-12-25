@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Options;
+using Vulcanova.Lantern.Errors;
 using Vulcanova.Lantern.Installs;
 using Vulcanova.Lantern.Notices;
 
@@ -12,7 +13,7 @@ public static class Metrics
 
     public static void MapMetrics(this IEndpointRouteBuilder routes) =>
         routes.MapGet("/metrics", (HttpRequest request, IOptions<LanternOptions> options, InstallStore installs,
-            NoticeStore notices, TimeProvider time) =>
+            NoticeStore notices, ErrorStore errors, TimeProvider time) =>
         {
             if (string.IsNullOrWhiteSpace(options.Value.MetricsToken))
             {
@@ -20,7 +21,8 @@ public static class Metrics
             }
 
             return IsAuthorized(request, options.Value.MetricsToken)
-                ? Results.Text(Write(installs.GetStatistics(), notices.GetAll(), time.GetUtcNow().UtcDateTime), ContentType)
+                ? Results.Text(Write(installs.GetStatistics(), notices.GetAll(), errors.GetAll(), time.GetUtcNow().UtcDateTime),
+                    ContentType)
                 : Results.Unauthorized();
         }).AllowAnonymous();
 
@@ -29,7 +31,8 @@ public static class Metrics
             SHA256.HashData(Encoding.UTF8.GetBytes(request.Headers.Authorization.ToString())),
             SHA256.HashData(Encoding.UTF8.GetBytes($"Bearer {token}")));
 
-    private static string Write(InstallStatistics installs, IReadOnlyList<Notice> notices, DateTime now)
+    private static string Write(InstallStatistics installs, IReadOnlyList<Notice> notices, IReadOnlyList<ErrorGroup> errors,
+        DateTime now)
     {
         var text = new StringBuilder();
 
@@ -47,6 +50,12 @@ public static class Metrics
         AddGauge("lantern_notices", "Notices by status.",
             Enum.GetValues<NoticeStatus>().Select(status =>
                 ($"status=\"{status.ToString().ToLowerInvariant()}\"", notices.Count(x => x.GetStatus(now) == status))));
+
+        var errorKinds = new[] { (Labels: "kind=\"crash\"", IsCrash: true), (Labels: "kind=\"error\"", IsCrash: false) };
+        AddGauge("lantern_errors", "Different errors kept in the panel.",
+            errorKinds.Select(kind => (kind.Labels, errors.Count(x => x.IsCrash == kind.IsCrash))));
+        AddGauge("lantern_error_reports", "Reports of the errors kept in the panel.",
+            errorKinds.Select(kind => (kind.Labels, errors.Where(x => x.IsCrash == kind.IsCrash).Sum(x => x.Count))));
 
         return text.ToString();
 

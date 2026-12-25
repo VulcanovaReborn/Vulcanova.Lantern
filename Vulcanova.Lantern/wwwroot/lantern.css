@@ -113,3 +113,6 @@ th { width: 40%; text-align: left; font-weight: 400; }
 th, td { padding: .35rem 0; }
 td:last-child { text-align: right; width: 4rem; }
 meter { width: 100%; min-width: 8rem; height: 1rem; }
+.tiles .date { font-size: 1.05rem; line-height: 1.6; }
+.long { overflow-wrap: anywhere; }
+pre { margin: 0; overflow-x: auto; font: .82rem/1.5 ui-monospace, monospace; }

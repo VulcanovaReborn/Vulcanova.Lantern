@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Vulcanova.Lantern.Accounts;
+using Vulcanova.Lantern.Errors;
 using Vulcanova.Lantern.Notices;
 
 namespace Vulcanova.Lantern.Tests;
@@ -36,6 +37,7 @@ public sealed class LanternTests : IDisposable
     [InlineData("/")]
     [InlineData("/notices")]
     [InlineData("/settings")]
+    [InlineData("/errors")]
     public async Task PanelRequiresSigningIn(string path)
     {
         var response = await CreateClient().GetAsync(path);
@@ -223,6 +225,73 @@ public sealed class LanternTests : IDisposable
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
+
+    [Fact]
+    public async Task SameErrorsAreGroupedShownAndDeleted()
+    {
+        const string details = "System.InvalidOperationException\n   at Vulcanova.<Load>d__1.MoveNext()";
+        using var client = await CreateSignedInClientAsync();
+
+        foreach (var (isCrash, version) in new[] { (false, "1.0.0"), (false, "1.10.0"), (true, "1.9.0") })
+        {
+            Assert.Equal(HttpStatusCode.NoContent, (await ReportErrorAsync(isCrash, "System.InvalidOperationException", details, version)).StatusCode);
+        }
+
+        var errors = Errors.GetAll();
+        Assert.Equal(2, errors.Count);
+        var error = errors.Single(x => !x.IsCrash);
+        Assert.Equal(2, error.Count);
+
+        var list = WebUtility.HtmlDecode(await client.GetStringAsync("/errors"));
+        Assert.Contains("2× · ostatnio", list);
+        Assert.Contains("aplikacja 1.10.0", list);
+
+        var page = await client.GetStringAsync($"/errors/{error.Id}");
+        Assert.Contains("Vulcanova.&lt;Load&gt;d__1.MoveNext()", page);
+        Assert.DoesNotContain("<Load>", page);
+
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", MetricsToken);
+        Assert.Contains("lantern_error_reports{kind=\"error\"} 2\n", await client.GetStringAsync("/metrics"));
+
+        await PostAsync(client, $"/errors/{error.Id}", $"/errors/{error.Id}");
+        Assert.True(Assert.Single(Errors.GetAll()).IsCrash);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/errors/{error.Id}")).StatusCode);
+    }
+
+    [Fact]
+    public void OnlyRecentlySeenErrorsAreKept()
+    {
+        for (var i = 0; i <= ErrorStore.MaxGroups; i++)
+        {
+            Errors.Record(false, "Error", $"at {i}", "ios", "26", "1.0");
+        }
+
+        var details = Errors.GetAll().Select(x => x.Details).ToArray();
+        Assert.Equal(ErrorStore.MaxGroups, details.Length);
+        Assert.DoesNotContain("at 0", details);
+        Assert.Contains($"at {ErrorStore.MaxGroups}", details);
+    }
+
+    [Theory]
+    [InlineData("", "at", "1.0")]
+    [InlineData("Error\n", "at", "1.0")]
+    [InlineData("Error", null, "1.0")]
+    [InlineData("Error", "", "1.0")]
+    [InlineData(" ", "at", "1.0")]
+    [InlineData("Error", " \n ", "1.0")]
+    [InlineData("Error", "at\0", "1.0")]
+    [InlineData("Error", "at", "1.0\"")]
+    public async Task InvalidErrorIsRejected(string type, string? details, string appVersion)
+    {
+        Assert.Equal(HttpStatusCode.BadRequest, (await ReportErrorAsync(false, type, details, appVersion)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await ReportErrorAsync(false, "Error", new string('a', 8001), "1.0")).StatusCode);
+        Assert.Empty(Errors.GetAll());
+    }
+
+    private Task<HttpResponseMessage> ReportErrorAsync(bool isCrash, string type, string? details, string appVersion) =>
+        CreateClient().PostAsJsonAsync("/api/errors", new { isCrash, type, details, platform = "ios", osVersion = "26", appVersion });
+
+    private ErrorStore Errors => _app.Services.GetRequiredService<ErrorStore>();
 
     private NoticeStore Store => _app.Services.GetRequiredService<NoticeStore>();
 
