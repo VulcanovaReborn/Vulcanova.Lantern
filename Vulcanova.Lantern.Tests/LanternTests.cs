@@ -11,6 +11,7 @@ using Vulcanova.Lantern.Accounts;
 using Vulcanova.Lantern.Errors;
 using Vulcanova.Lantern.Installs;
 using Vulcanova.Lantern.Notices;
+using Vulcanova.Lantern.Pages;
 
 namespace Vulcanova.Lantern.Tests;
 
@@ -40,6 +41,8 @@ public sealed class LanternTests : IDisposable
     [InlineData("/notices")]
     [InlineData("/settings")]
     [InlineData("/errors")]
+    [InlineData("/users")]
+    [InlineData("/users/11111111-1111-1111-1111-111111111111")]
     public async Task PanelRequiresSigningIn(string path)
     {
         var response = await CreateClient().GetAsync(path);
@@ -284,6 +287,56 @@ public sealed class LanternTests : IDisposable
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/errors/{error.Id}")).StatusCode);
     }
 
+    [Fact]
+    public async Task UsersAreListedWithTheirErrors()
+    {
+        var (counted, uncounted, unknown) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        Installs.Record(counted, "ios", "26", "1.0.0");
+        using var client = await CreateSignedInClientAsync();
+
+        foreach (var installId in new Guid?[] { counted, counted, uncounted, null })
+        {
+            Assert.Equal(HttpStatusCode.NoContent, (await ReportErrorAsync(false, "Error", "at", "1.0.0", installId)).StatusCode);
+        }
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await ReportErrorAsync(false, "Error", "at", "1.0.0", Guid.Empty)).StatusCode);
+
+        var error = Assert.Single(Errors.GetAll());
+        Assert.Equal(4, error.Count);
+        Assert.Equal([(counted, 2), (uncounted, 1)], error.Installs.Select(x => (x.InstallId, x.Count)));
+
+        var users = await client.GetStringAsync("/users");
+        Assert.Contains($"/users/{counted}", users);
+        Assert.DoesNotContain($"/users/{uncounted}", users);
+
+        var page = await client.GetStringAsync($"/errors/{error.Id}");
+        Assert.Contains($"/users/{counted}", page);
+        Assert.Contains($"/users/{uncounted}", page);
+
+        Assert.Contains($"/errors/{error.Id}", await client.GetStringAsync($"/users/{counted}"));
+        Assert.Contains($"/errors/{error.Id}", await client.GetStringAsync($"/users/{uncounted}"));
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/users/{unknown}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task LongListOfUsersIsSplitIntoPages()
+    {
+        for (var i = 0; i <= UsersModel.PageSize; i++)
+        {
+            Installs.Record(Guid.NewGuid(), "ios", "26", "1.0.0");
+        }
+
+        using var client = await CreateSignedInClientAsync();
+        var pages = new List<string[]>();
+
+        foreach (var path in new[] { "/users", "/users?p=2", "/users?p=99", "/users?p=-1" })
+        {
+            pages.Add([.. Regex.Matches(await client.GetStringAsync(path), "/users/([0-9a-f-]{36})").Select(x => x.Groups[1].Value)]);
+        }
+
+        Assert.Equal([UsersModel.PageSize, 1, 1, UsersModel.PageSize], pages.Select(x => x.Length));
+        Assert.Equal(UsersModel.PageSize + 1, pages[0].Union(pages[1]).Count());
+    }
 
     [Fact]
     public void OnlyRecentInstallsOfAnErrorAreKept()
@@ -330,8 +383,11 @@ public sealed class LanternTests : IDisposable
         Assert.Empty(Errors.GetAll());
     }
 
-    private Task<HttpResponseMessage> ReportErrorAsync(bool isCrash, string type, string? details, string appVersion) =>
-        CreateClient().PostAsJsonAsync("/api/errors", new { isCrash, type, details, platform = "ios", osVersion = "26", appVersion });
+    private Task<HttpResponseMessage> ReportErrorAsync(bool isCrash, string type, string? details, string appVersion,
+        Guid? installId = null) =>
+        CreateClient().PostAsJsonAsync("/api/errors", new { isCrash, type, details, platform = "ios", osVersion = "26", appVersion, installId });
+
+    private InstallStore Installs => _app.Services.GetRequiredService<InstallStore>();
 
     private ErrorStore Errors => _app.Services.GetRequiredService<ErrorStore>();
 

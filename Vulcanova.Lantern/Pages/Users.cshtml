@@ -5,8 +5,8 @@
 <ul class="tiles">
     <li><strong>@Model.Statistics.Day</strong> w ciągu doby</li>
     <li><strong>@Model.Statistics.Week</strong> w ciągu 7 dni</li>
-    <li><strong>@Model.Statistics.Month</strong> w ciągu 30 dni</li>
-    <li><strong>@Model.Statistics.Total</strong> w ciągu roku</li>
+    <li><strong>@Model.Statistics.Month</strong> w ciągu miesiąca</li>
+    <li><strong>@Model.Statistics.Registered</strong> od początku</li>
 </ul>
 <p class="hint">Liczone są instalacje aplikacji. Ponowna instalacja albo drugie urządzenie to nowy użytkownik, a kilka kont w jednej aplikacji to nadal jeden.</p>
 @foreach (var (title, groups) in new[] { ("Wersje aplikacji", Model.Statistics.ByAppVersion), ("Wersje systemu", Model.Statistics.ByOsVersion) })
@@ -31,4 +31,44 @@
             </table>
         }
     </section>
+}
+<section class="panel scroll">
+    <h2>Lista użytkowników</h2>
+    @if (Model.Installs.Count == 0)
+    {
+        <p class="empty">Nie ma jeszcze żadnych użytkowników.</p>
+    }
+    else
+    {
+        <table class="list">
+            <thead><tr><th>Numer instalacji</th><th>System</th><th>Aplikacja</th><th>Pierwszy raz</th><th>Ostatni raz</th><th>Błędy</th></tr></thead>
+            <tbody>
+                @foreach (var install in Model.Installs)
+                {
+                    <tr>
+                        <td><a asp-page="/User" asp-route-id="@install.Id"><code>@install.Id.ToString()[..8]</code></a></td>
+                        <td>@ErrorsModel.GetPlatformName(install.Platform) @install.OsVersion</td>
+                        <td>@install.AppVersion</td>
+                        <td>@Model.Format(install.FirstSeenAt)</td>
+                        <td>@Model.Format(install.LastSeenAt)</td>
+                        <td>@Model.GetErrorCount(install)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
+@if (Model.PageCount > 1)
+{
+    <nav class="pages" aria-label="Strony listy">
+        @if (Model.Number > 1)
+        {
+            <a asp-page="/Users" asp-route-p="@(Model.Number - 1)">Poprzednia</a>
+        }
+        <span>Strona @Model.Number z @Model.PageCount</span>
+        @if (Model.Number < Model.PageCount)
+        {
+            <a asp-page="/Users" asp-route-p="@(Model.Number + 1)">Następna</a>
+        }
+    </nav>
 }

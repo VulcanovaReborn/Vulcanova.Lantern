@@ -1,5 +1,6 @@
 @page "/errors/{id}"
 @model ErrorModel
+@using Vulcanova.Lantern.Errors
 @{
     var error = Model.Report;
     ViewData["Title"] = "Błąd";
@@ -8,6 +9,10 @@
 <h1 class="long">@error.Type</h1>
 <ul class="tiles">
     <li><strong>@error.Count</strong> @(error.IsCrash ? "awarii" : "zgłoszeń")</li>
+    @if (error.Installs.Count > 0)
+    {
+        <li><strong>@error.Installs.Count@(error.Installs.Count == ErrorStore.MaxInstalls ? "+" : "")</strong> użytkowników</li>
+    }
     <li><strong class="date">@Model.Format(error.FirstSeenAt)</strong> pierwszy raz</li>
     <li><strong class="date">@Model.Format(error.LastSeenAt)</strong> ostatni raz</li>
 </ul>
@@ -31,6 +36,29 @@
         </table>
     </section>
 }
+<section class="panel scroll">
+    <h2>Użytkownicy</h2>
+    @if (error.Installs.Count == 0)
+    {
+        <p class="empty">Żadne zgłoszenie nie miało numeru instalacji.</p>
+    }
+    else
+    {
+        <table class="list">
+            <thead><tr><th>Numer instalacji</th><th>Ostatnio</th><th>Zgłoszenia</th></tr></thead>
+            <tbody>
+                @foreach (var install in error.Installs.OrderByDescending(x => x.LastSeenAt))
+                {
+                    <tr>
+                        <td><a asp-page="/User" asp-route-id="@install.InstallId"><code>@install.InstallId.ToString()[..8]</code></a></td>
+                        <td>@Model.Format(install.LastSeenAt)</td>
+                        <td>@install.Count</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
 <form method="post">
     <button class="danger">Usuń</button>
 </form>

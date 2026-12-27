@@ -4,7 +4,7 @@ using Vulcanova.Lantern.Errors;
 
 namespace Vulcanova.Lantern.Pages;
 
-public sealed class ErrorsModel(ErrorStore store, TimeZoneInfo zone) : PageModel
+public sealed class ErrorsModel(ErrorStore store) : PageModel
 {
     private static readonly CultureInfo Polish = CultureInfo.GetCultureInfo("pl-PL");
 
@@ -29,8 +29,6 @@ public sealed class ErrorsModel(ErrorStore store, TimeZoneInfo zone) : PageModel
     }
 
     public static string GetPlatformName(string platform) => platform == "ios" ? "iOS" : "Android";
-
-    public string Format(DateTime utc) => Format(utc, zone);
 
     public static string Format(DateTime utc, TimeZoneInfo zone) =>
         TimeZoneInfo.ConvertTimeFromUtc(utc, zone).ToString("d MMM yyyy, HH:mm", Polish);

@@ -1,0 +1,14 @@
+@model IEnumerable<Vulcanova.Lantern.Errors.ErrorGroup>
+@inject TimeZoneInfo Zone
+<ul class="notices">
+    @foreach (var error in Model)
+    {
+        <li>
+            <a class="notice" data-level="@(error.IsCrash ? "critical" : "warning")" asp-page="/Error" asp-route-id="@error.Id">
+                <strong>@error.Type</strong>
+                <span>@ErrorsModel.GetPlace(error)</span>
+                <small>@error.Count× · ostatnio @ErrorsModel.Format(error.LastSeenAt, Zone) · @ErrorsModel.GetNewestVersion(error)</small>
+            </a>
+        </li>
+    }
+</ul>

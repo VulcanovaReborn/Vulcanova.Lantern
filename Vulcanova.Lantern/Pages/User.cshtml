@@ -1,0 +1,28 @@
+@page "/users/{id:guid}"
+@model UserModel
+@{ ViewData["Title"] = "Użytkownik"; }
+<p><a asp-page="/Users">Wszyscy użytkownicy</a></p>
+<h1 class="long">Użytkownik <code>@Model.Id</code></h1>
+@if (Model.Install is { } install)
+{
+    <ul class="tiles">
+        <li><strong class="date">@ErrorsModel.GetPlatformName(install.Platform) @install.OsVersion</strong> system</li>
+        <li><strong class="date">@install.AppVersion</strong> wersja aplikacji</li>
+        <li><strong class="date">@Model.Format(install.FirstSeenAt)</strong> pierwszy raz</li>
+        <li><strong class="date">@Model.Format(install.LastSeenAt)</strong> ostatni raz</li>
+    </ul>
+}
+else
+{
+    <p class="hint">Ta instalacja zgłosiła błąd, ale nie jest jeszcze policzona.</p>
+}
+<h2>Błędy <span class="count">@Model.Errors.Count</span></h2>
+@if (Model.Errors.Count == 0)
+{
+    <p class="empty">Ten użytkownik nie zgłosił żadnych błędów.</p>
+}
+else
+{
+    <p class="hint">Liczby i daty dotyczą wszystkich użytkowników z tym samym błędem.</p>
+    <partial name="_ErrorList" model="Model.Errors" />
+}

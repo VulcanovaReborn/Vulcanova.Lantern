@@ -10,16 +10,5 @@
 @foreach (var (name, errors) in Model.Groups)
 {
     <h2>@name <span class="count">@errors.Count</span></h2>
-    <ul class="notices">
-        @foreach (var error in errors)
-        {
-            <li>
-                <a class="notice" data-level="@(error.IsCrash ? "critical" : "warning")" asp-page="/Error" asp-route-id="@error.Id">
-                    <strong>@error.Type</strong>
-                    <span>@ErrorsModel.GetPlace(error)</span>
-                    <small>@error.Count× · ostatnio @Model.Format(error.LastSeenAt) · @ErrorsModel.GetNewestVersion(error)</small>
-                </a>
-            </li>
-        }
-    </ul>
+    <partial name="_ErrorList" model="errors" />
 }
