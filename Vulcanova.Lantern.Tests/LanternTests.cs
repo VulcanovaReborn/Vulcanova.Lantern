@@ -119,7 +119,7 @@ public sealed class LanternTests : IDisposable
             ("Form.Details", "**Ważne** [sklep](https://example.com) [zły](javascript:alert(1)) <script>x</script> ![o](https://example.com/a.png)"),
             ("Form.CanDismiss", "false"), ("Form.IsPublished", "true"),
             ("Form.StartsAt", "2026-07-01T12:00"), ("Form.AppTo", "1.2"),
-            ("Form.OnIos", "true"), ("Form.IosFrom", "16"), ("Form.Registers", "librus"));
+            ("Form.OnIos", "true"), ("Form.IosFrom", "16"), ("Form.Registers", "febe"));
 
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
         var notice = Store.GetAll().Single();
@@ -133,7 +133,7 @@ public sealed class LanternTests : IDisposable
         Assert.False((bool)json["canDismiss"]!);
         Assert.Equal("1.2", (string)json["audience"]!["appVersion"]!["to"]!);
         Assert.Equal("""[{"name":"ios","from":"16","to":null}]""", json["audience"]!["platforms"]!.ToJsonString());
-        Assert.Equal("""["librus"]""", json["audience"]!["registers"]!.ToJsonString());
+        Assert.Equal("""["febe"]""", json["audience"]!["registers"]!.ToJsonString());
 
         var details = (string)json["details"]!;
         Assert.Contains("<strong>Ważne</strong>", details);
