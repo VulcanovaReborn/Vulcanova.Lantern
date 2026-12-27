@@ -45,12 +45,13 @@
     else
     {
         <table class="list">
-            <thead><tr><th>Numer instalacji</th><th>Ostatnio</th><th>Zgłoszenia</th></tr></thead>
+            <thead><tr><th>Numer instalacji</th><th>Notatka</th><th>Ostatnio</th><th>Zgłoszenia</th></tr></thead>
             <tbody>
                 @foreach (var install in error.Installs.OrderByDescending(x => x.LastSeenAt))
                 {
                     <tr>
                         <td><a asp-page="/User" asp-route-id="@install.InstallId"><code>@install.InstallId.ToString()[..8]</code></a></td>
+                        <td><span class="clip" title="@Model.Notes.GetValueOrDefault(install.InstallId)">@Model.Notes.GetValueOrDefault(install.InstallId)</span></td>
                         <td>@Model.Format(install.LastSeenAt)</td>
                         <td>@install.Count</td>
                     </tr>

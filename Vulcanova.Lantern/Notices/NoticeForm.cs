@@ -124,6 +124,14 @@ public sealed class NoticeForm : IValidatableObject
             yield return new ValidationResult("Dotknięcie karty otwiera albo link, albo szczegóły. Zostaw jedno z nich.", [nameof(Link)]);
         }
 
+        foreach (var (text, name) in new[] { (Summary, nameof(Summary)), (Details, nameof(Details)) })
+        {
+            if (NoticeMarkdown.IsTooNested(text))
+            {
+                yield return new ValidationResult("Tekst ma zbyt wiele zagnieżdżonych elementów.", [name]);
+            }
+        }
+
         if (EndsAt <= StartsAt)
         {
             yield return new ValidationResult("Koniec musi być później niż początek.", [nameof(EndsAt)]);

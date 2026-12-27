@@ -6,6 +6,7 @@ public sealed class Install
     public string Platform { get; set; } = "";
     public string OsVersion { get; set; } = "";
     public string AppVersion { get; set; } = "";
+    public List<string>? Backends { get; set; }
     public DateTime FirstSeenAt { get; set; }
     public DateTime LastSeenAt { get; set; }
 }

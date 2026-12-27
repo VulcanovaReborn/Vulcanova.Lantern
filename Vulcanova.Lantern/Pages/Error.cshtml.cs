@@ -1,12 +1,14 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Vulcanova.Lantern.Errors;
+using Vulcanova.Lantern.Installs;
 
 namespace Vulcanova.Lantern.Pages;
 
-public sealed class ErrorModel(ErrorStore store, TimeZoneInfo zone) : PageModel
+public sealed class ErrorModel(ErrorStore store, InstallStore installs, TimeZoneInfo zone) : PageModel
 {
     public ErrorGroup Report { get; private set; } = new();
+    public IReadOnlyDictionary<Guid, string> Notes { get; private set; } = new Dictionary<Guid, string>();
 
     public IActionResult OnGet(string id)
     {
@@ -16,6 +18,7 @@ public sealed class ErrorModel(ErrorStore store, TimeZoneInfo zone) : PageModel
         }
 
         Report = report;
+        Notes = installs.GetNotes();
 
         return Page();
     }

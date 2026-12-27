@@ -20,12 +20,13 @@
             </label>
             <label>Tytuł <input asp-for="Form.Title" id="title" maxlength="80" required></label>
             <label>Treść karty <textarea asp-for="Form.Summary" id="summary" rows="3" maxlength="400" required></textarea></label>
+            <p class="hint">Działa Markdown: # nagłówek (ze spacją po #), **pogrubienie**, *kursywa*, ~~przekreślenie~~, listy i [linki](https://…), a także proste znaczniki HTML, np. &lt;h1&gt;. Linków na karcie nie da się dotknąć, bo dotknięcie otwiera całą kartę.</p>
         </fieldset>
 
         <fieldset>
             <legend>Po dotknięciu karty</legend>
             <label>Otwórz link <input asp-for="Form.Link" id="link" type="url" placeholder="https://"></label>
-            <p class="hint">Albo pokaż szczegóły w aplikacji. Działa Markdown: **pogrubienie**, listy i [linki](https://…).</p>
+            <p class="hint">Albo pokaż szczegóły w aplikacji. Tu też działa Markdown, a linki można otwierać.</p>
             <label>Szczegóły <textarea asp-for="Form.Details" id="details" rows="6"></textarea></label>
         </fieldset>
 
@@ -75,6 +76,7 @@
                 <span id="preview-summary"></span>
                 <span id="preview-more">Dowiedz się więcej</span>
             </div>
+            <div class="formatted" id="preview-details" aria-label="Szczegóły" hidden></div>
         </div>
         <label class="check"><input asp-for="Form.CanDismiss" id="can-dismiss"> Można zamknąć</label>
         <label class="check"><input asp-for="Form.IsPublished"> Opublikowany</label>

@@ -1,5 +1,6 @@
 @page "/users/{id:guid}"
 @model UserModel
+@inject Microsoft.Extensions.Options.IOptions<LanternOptions> Options
 @{ ViewData["Title"] = "Użytkownik"; }
 <p><a asp-page="/Users">Wszyscy użytkownicy</a></p>
 <h1 class="long">Użytkownik <code>@Model.Id</code></h1>
@@ -11,11 +12,33 @@
         <li><strong class="date">@Model.Format(install.FirstSeenAt)</strong> pierwszy raz</li>
         <li><strong class="date">@Model.Format(install.LastSeenAt)</strong> ostatni raz</li>
     </ul>
+    <section class="panel">
+        <h2>Dzienniki</h2>
+        @if (install.Backends is not { } backends)
+        {
+            <p class="empty">Brak danych. Wysyłają je dopiero nowsze wersje aplikacji.</p>
+        }
+        else if (backends.Count == 0)
+        {
+            <p class="empty">Brak zalogowanego konta.</p>
+        }
+        else
+        {
+            @string.Join(", ", backends.Select(Options.Value.GetBackendName))
+        }
+    </section>
 }
 else
 {
-    <p class="hint">Ta instalacja zgłosiła błąd, ale nie jest jeszcze policzona.</p>
+    <p class="hint">Ta instalacja nie jest policzona. Lantern zna ją tylko ze zgłoszeń błędów.</p>
 }
+<form method="post" class="panel">
+    <h2><label for="note">Notatka</label></h2>
+    <textarea id="note" name="note" rows="3" maxlength="@Vulcanova.Lantern.Installs.InstallNote.MaxLength">
+@Model.Note</textarea>
+    <p class="hint">Notatkę widać tylko w panelu. Aby ją usunąć, zapisz puste pole.</p>
+    <button>Zapisz notatkę</button>
+</form>
 <h2>Błędy <span class="count">@Model.Errors.Count</span></h2>
 @if (Model.Errors.Count == 0)
 {

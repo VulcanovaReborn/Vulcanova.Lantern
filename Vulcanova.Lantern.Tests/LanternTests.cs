@@ -227,13 +227,140 @@ public sealed class LanternTests : IDisposable
         var time = new ShiftedTime();
         var installs = new InstallStore(database, time);
         Assert.Equal(1, installs.GetStatistics().Registered);
+        var forgotten = installs.GetPage(1, 1).Single().Id;
+        var uncounted = Guid.NewGuid();
+        installs.SaveNote(forgotten, "a");
+        installs.SaveNote(uncounted, "a");
 
         time.Shift = TimeSpan.FromDays(400);
         installs.Record(Guid.NewGuid(), "ios", "26", "1.0.0");
 
         var statistics = new InstallStore(database, time).GetStatistics();
         Assert.Equal((1, 2), (statistics.Year, statistics.Registered));
+        Assert.Null(installs.FindNote(forgotten));
+        Assert.Null(installs.FindNote(uncounted));
     }
+
+    [Theory]
+    [InlineData("# Nagłówek", "<h1>Nagłówek</h1>")]
+    [InlineData("###### Mały", "<h6>Mały</h6>")]
+    [InlineData("Nagłówek\n===", "<h1>Nagłówek</h1>")]
+    [InlineData("<h1>Nagłówek</h1>", "<h1>Nagłówek</h1>")]
+    [InlineData("<H1 onclick=\"x()\" style=\"color:red\">a</H1>", "<h1>a</h1>")]
+    [InlineData("a <b>c</b><!-- x --> <img src=x onerror=y>", "<p>a <b>c</b> &lt;img src=x onerror=y&gt;</p>")]
+    [InlineData("<p>Żółw &amp; ćma</p>", "<p>Żółw &amp; ćma</p>")]
+    [InlineData("<script>x</script>", "&lt;script&gt;x&lt;/script&gt;")]
+    [InlineData("<iframe src=\"https://example.com\"></iframe>", "&lt;iframe")]
+    [InlineData("~~a~~ H~2~O", "<del>a</del> H<sub>2</sub>O")]
+    [InlineData("- [x] a\n- [ ] b", "☑ a</li>")]
+    [InlineData("<table>a</table>", "&lt;table&gt;a&lt;/table&gt;")]
+    [InlineData("![opis](https://example.com/a.png)", "<a href=\"https://example.com/a.png\">opis</a>")]
+    [InlineData("[![opis](https://example.com/a.png)](https://example.com/b)", "<p><a href=\"https://example.com/b\">opis</a></p>")]
+    [InlineData("[**![opis](https://example.com/a.png)**](https://example.com/b)", "<strong>opis</strong></a></p>")]
+    [InlineData("a\n\n---\n\n<hr>", "<p>────────────</p>\n<p>────────────</p>")]
+    [InlineData("`<h1>`", "<code>&lt;h1&gt;</code>")]
+    public void MarkdownBecomesSafeHtml(string markdown, string expected)
+    {
+        var html = NoticeMarkdown.ToHtml(markdown)!;
+
+        Assert.Contains(expected, html);
+        Assert.DoesNotMatch("(?i)<(script|iframe|img|input)|<[^>]*(onclick|onerror)", html);
+    }
+
+    [Fact]
+    public async Task CardKeepsItsTextAndGetsHtmlOnlyWhenFormatted()
+    {
+        Save("plain", x => x.Summary = "Dziś 5 < 6 & 7\nod 22:00\n\nKoniec");
+        Save("formatted", x => x.Summary = "# Ważne\n**teraz**");
+
+        var notices = await GetNoticesAsync();
+        var plain = notices.Single(x => (string)x!["title"]! == "plain")!;
+        var formatted = notices.Single(x => (string)x!["title"]! == "formatted")!;
+
+        Assert.Null(plain["summaryHtml"]);
+        Assert.Equal("# Ważne\n**teraz**", (string)formatted["summary"]!);
+        Assert.Equal("<h1>Ważne</h1>\n<p><strong>teraz</strong></p>", (string)formatted["summaryHtml"]!);
+    }
+
+    [Fact]
+    public async Task PreviewShowsUnsavedText()
+    {
+        using var client = await CreateSignedInClientAsync();
+
+        var response = await PostAsync(client, "/notices", "/notices?handler=Preview",
+            ("Form.Summary", "zwykły"), ("Form.Details", "# Szczegóły"));
+        var preview = JsonNode.Parse(await response.Content.ReadAsStringAsync())!;
+
+        Assert.Null(preview["summary"]);
+        Assert.Equal("<h1>Szczegóły</h1>", (string)preview["details"]!);
+        Assert.Empty(Store.GetAll());
+
+        var nested = await PostAsync(client, "/notices", "/notices?handler=Preview", ("Form.Details", new string('>', 5000) + "a"));
+        Assert.Equal(HttpStatusCode.BadRequest, nested.StatusCode);
+        Assert.NotEqual(HttpStatusCode.OK, (await CreateClient().PostAsync("/notices?handler=Preview", null)).StatusCode);
+    }
+
+    [Fact]
+    public async Task NoteIsSavedShownAndRemoved()
+    {
+        var id = Guid.NewGuid();
+        Installs.Record(id, "ios", "26", "1.0.0");
+        using var client = await CreateSignedInClientAsync();
+        var path = $"/users/{id}";
+
+        Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, path, path, ("note", " Telefon <Jana>\r\ntester "))).StatusCode);
+        Assert.Equal("Telefon <Jana>\ntester", Installs.FindNote(id));
+
+        Installs.Record(id, "ios", "26", "1.1.0");
+        Assert.Contains("Telefon &lt;Jana&gt;", await client.GetStringAsync(path));
+        Assert.Contains("Telefon &lt;Jana&gt;", await client.GetStringAsync("/users"));
+
+        var tooLong = await PostAsync(client, path, path, ("note", new string('a', InstallNote.MaxLength + 1)));
+        Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await PostAsync(client, path, $"/users/{Guid.NewGuid()}", ("note", "a"))).StatusCode);
+
+        await PostAsync(client, path, path, ("note", " "));
+        Assert.Null(Installs.FindNote(id));
+    }
+
+    [Fact]
+    public async Task UsedBackendsAreShownAndCounted()
+    {
+        var (current, older) = (Guid.NewGuid(), Guid.NewGuid());
+        using var client = await CreateSignedInClientAsync();
+
+        foreach (var (id, backends) in new (Guid, string[]?)[]
+                 {
+                     (older, null), (current, ["usos"]), (current, ["vulcan-token", "librus", "librus"]), (current, null)
+                 })
+        {
+            Assert.Equal(HttpStatusCode.NoContent, (await ReportBackendsAsync(id, backends)).StatusCode);
+        }
+
+        Assert.Equal(["librus", "vulcan-token"], Installs.Find(current)!.Backends!);
+        Assert.Null(Installs.Find(older)!.Backends);
+
+        foreach (var path in new[] { "/users", $"/users/{current}" })
+        {
+            Assert.Contains("Librus Synergia, VULCAN (token lub kod QR)", WebUtility.HtmlDecode(await client.GetStringAsync(path)));
+        }
+
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", MetricsToken);
+        var metrics = await client.GetStringAsync("/metrics");
+        Assert.Contains("lantern_active_installs_by_backend{backend=\"librus\"} 1\n", metrics);
+        Assert.DoesNotContain("backend=\"usos\"", metrics);
+
+        await ReportBackendsAsync(current, []);
+        Assert.Empty(Installs.Find(current)!.Backends!);
+
+        foreach (var invalid in new[] { ["a\"} 1"], ["other"], [""], ["librus\n"], new string[] { null! }, [.. Enumerable.Repeat("a", 17)] })
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, (await ReportBackendsAsync(current, invalid)).StatusCode);
+        }
+    }
+
+    private Task<HttpResponseMessage> ReportBackendsAsync(Guid id, string[]? backends) =>
+        CreateClient().PostAsJsonAsync("/api/installs", new { id, platform = "ios", osVersion = "26", appVersion = "1.0.0", backends });
 
     private sealed class ShiftedTime : TimeProvider
     {

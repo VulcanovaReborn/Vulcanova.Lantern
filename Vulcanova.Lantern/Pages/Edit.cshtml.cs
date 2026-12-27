@@ -52,6 +52,15 @@ public sealed class EditModel(NoticeStore store, TimeProvider time, TimeZoneInfo
         return RedirectToPage("/Index");
     }
 
+    public IActionResult OnPostPreview() =>
+        NoticeMarkdown.IsTooNested(Form.Summary) || NoticeMarkdown.IsTooNested(Form.Details)
+            ? BadRequest()
+            : new JsonResult(new
+            {
+                Summary = NoticeMarkdown.ToHtmlIfFormatted(Form.Summary ?? ""),
+                Details = NoticeMarkdown.ToHtml(Form.Details)
+            });
+
     public IActionResult OnPostDelete()
     {
         if (Id is { } id)

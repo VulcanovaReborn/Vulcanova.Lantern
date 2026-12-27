@@ -48,6 +48,8 @@ public static class Metrics
             installs.ByAppVersion.Select(x => ($"platform=\"{x.Platform}\",version=\"{x.Version}\"", x.Count)));
         AddGauge("lantern_active_installs_by_os_version", "Installs seen within 30 days by system version.",
             installs.ByOsVersion.Select(x => ($"platform=\"{x.Platform}\",version=\"{x.Version}\"", x.Count)));
+        AddGauge("lantern_active_installs_by_backend", "Installs seen within 30 days by used backend.",
+            installs.ByBackend.Select(x => ($"backend=\"{x.Backend}\"", x.Count)));
         AddGauge("lantern_notices", "Notices by status.",
             Enum.GetValues<NoticeStatus>().Select(status =>
                 ($"status=\"{status.ToString().ToLowerInvariant()}\"", notices.Count(x => x.GetStatus(now) == status))));

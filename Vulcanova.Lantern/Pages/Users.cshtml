@@ -1,5 +1,6 @@
 @page
 @model UsersModel
+@inject Microsoft.Extensions.Options.IOptions<LanternOptions> Options
 @{ ViewData["Title"] = "Użytkownicy"; }
 <h1>Użytkownicy</h1>
 <ul class="tiles">
@@ -32,6 +33,27 @@
         }
     </section>
 }
+<section class="panel">
+    <h2>Dzienniki, ostatnie 30 dni</h2>
+    @if (Model.Statistics.ByBackend.Count == 0)
+    {
+        <p class="empty">Brak danych.</p>
+    }
+    else
+    {
+        <table>
+            @foreach (var group in Model.Statistics.ByBackend)
+            {
+                <tr>
+                    <th scope="row">@(group.Backend == ReportFormat.OtherBackends ? "inne" : Options.Value.GetBackendName(group.Backend))</th>
+                    <td><meter min="0" max="@Model.Statistics.Month" value="@group.Count"></meter></td>
+                    <td>@group.Count</td>
+                </tr>
+            }
+        </table>
+        <p class="hint">Instalacja z kontami w kilku dziennikach liczy się przy każdym z nich.</p>
+    }
+</section>
 <section class="panel scroll">
     <h2>Lista użytkowników</h2>
     @if (Model.Installs.Count == 0)
@@ -41,14 +63,17 @@
     else
     {
         <table class="list">
-            <thead><tr><th>Numer instalacji</th><th>System</th><th>Aplikacja</th><th>Pierwszy raz</th><th>Ostatni raz</th><th>Błędy</th></tr></thead>
+            <thead><tr><th>Numer instalacji</th><th>Notatka</th><th>System</th><th>Aplikacja</th><th>Dzienniki</th><th>Pierwszy raz</th><th>Ostatni raz</th><th>Błędy</th></tr></thead>
             <tbody>
                 @foreach (var install in Model.Installs)
                 {
+                    var backends = install.Backends == null ? "—" : install.Backends.Count == 0 ? "brak konta" : string.Join(", ", install.Backends.Select(Options.Value.GetBackendName));
                     <tr>
                         <td><a asp-page="/User" asp-route-id="@install.Id"><code>@install.Id.ToString()[..8]</code></a></td>
+                        <td><span class="clip" title="@Model.GetNote(install)">@Model.GetNote(install)</span></td>
                         <td>@ErrorsModel.GetPlatformName(install.Platform) @install.OsVersion</td>
                         <td>@install.AppVersion</td>
+                        <td><span class="clip" title="@backends">@backends</span></td>
                         <td>@Model.Format(install.FirstSeenAt)</td>
                         <td>@Model.Format(install.LastSeenAt)</td>
                         <td>@Model.GetErrorCount(install)</td>

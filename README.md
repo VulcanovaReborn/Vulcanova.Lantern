@@ -19,15 +19,15 @@ Zapomniane hasło: ustaw w `.env` `LANTERN_RESET_PASSWORD_OF=admin`, uruchom `do
 
 ## API
 
-`GET /api/notices` zwraca widoczne teraz komunikaty. Aplikacja sama wybiera te, które pasują do jej wersji, systemu i dzienników.
+`GET /api/notices` zwraca widoczne teraz komunikaty. Aplikacja sama wybiera te, które pasują do jej wersji, systemu i dzienników. `summary` to treść karty bez zmian, a `summaryHtml` jest dołączone, gdy ta treść używa Markdown. `details` to zawsze gotowy HTML. Obrazy zamieniają się w linki, a ze znaczników HTML zostają tylko proste, bez atrybutów.
 
-`POST /api/installs` przyjmuje raz dziennie identyfikator instalacji (losowany raz, potem stały), system z numerem głównej wersji i wersję aplikacji. Instalacja niewidziana od roku jest usuwana. Licznik wszystkich instalacji od początku nie maleje po ich usunięciu.
+`POST /api/installs` przyjmuje raz dziennie identyfikator instalacji (losowany raz, potem stały), system z numerem głównej wersji, wersję aplikacji i rodzaje używanych dzienników (`backends`, bez żadnych danych kont). Zmiana wersji aplikacji lub zestawu dzienników jest zgłaszana od razu. Starsze wersje aplikacji nie wysyłają dzienników. Instalacja niewidziana od roku jest usuwana. Licznik wszystkich instalacji od początku nie maleje po ich usunięciu.
 
 `POST /api/errors` przyjmuje rodzaj błędu, miejsce w kodzie, system z numerem głównej wersji i wersję aplikacji. Dołączony jest też identyfikator instalacji, o ile użytkownik nie wyłączył liczenia instalacji. Treść komunikatu błędu nie jest wysyłana, a adres IP nie jest zapisywany. Przy każdym błędzie zostaje najwyżej 200 ostatnich instalacji. Takie same błędy są łączone, zostaje najwyżej 500 ostatnio widzianych, a niewidziane od 90 dni znikają.
 
 Użytkownik może w aplikacji osobno wyłączyć liczenie instalacji, raporty o błędach i raporty o awariach.
 
-Panel pokazuje w zakładce „Użytkownicy” listę instalacji, a przy każdej jej błędy. Raporty ze starszych wersji aplikacji nie mają identyfikatora.
+Panel pokazuje w zakładce „Użytkownicy” listę instalacji, a przy każdej jej dzienniki, błędy i miejsce na notatkę. Notatka znika razem z instalacją niewidzianą od roku. Raporty ze starszych wersji aplikacji nie mają identyfikatora.
 
 ## Prometheus
 
