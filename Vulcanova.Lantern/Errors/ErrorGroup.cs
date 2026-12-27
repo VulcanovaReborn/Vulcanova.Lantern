@@ -11,6 +11,14 @@ public sealed class ErrorGroup
     public int Count { get; set; }
     public List<ErrorVersion> AppVersions { get; set; } = [];
     public List<ErrorVersion> OsVersions { get; set; } = [];
+    public List<ErrorInstall> Installs { get; set; } = [];
+}
+
+public sealed class ErrorInstall
+{
+    public Guid InstallId { get; set; }
+    public DateTime LastSeenAt { get; set; }
+    public int Count { get; set; }
 }
 
 public sealed class ErrorVersion

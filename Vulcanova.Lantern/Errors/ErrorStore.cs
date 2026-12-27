@@ -7,6 +7,7 @@ namespace Vulcanova.Lantern.Errors;
 public sealed class ErrorStore
 {
     public const int MaxGroups = 500;
+    public const int MaxInstalls = 200;
 
     private const int MaxVersions = 30;
 
@@ -40,7 +41,8 @@ public sealed class ErrorStore
         }
     }
 
-    public void Record(bool isCrash, string type, string details, string platform, string osVersion, string appVersion)
+    public void Record(bool isCrash, string type, string details, string platform, string osVersion, string appVersion,
+        Guid? installId = null)
     {
         lock (_lock)
         {
@@ -58,6 +60,12 @@ public sealed class ErrorStore
             group.Count++;
             AddVersion(group.AppVersions, platform, appVersion);
             AddVersion(group.OsVersions, platform, osVersion);
+
+            if (installId is { } install)
+            {
+                AddInstall(group.Installs, install, now);
+            }
+
             _errors.Upsert(group);
         }
     }
@@ -89,6 +97,25 @@ public sealed class ErrorStore
         }
 
         version.Count++;
+    }
+
+    private static void AddInstall(List<ErrorInstall> installs, Guid id, DateTime now)
+    {
+        var install = installs.Find(x => x.InstallId == id);
+
+        if (install == null)
+        {
+            if (installs.Count >= MaxInstalls)
+            {
+                installs.Remove(installs.MinBy(x => x.LastSeenAt)!);
+            }
+
+            install = new ErrorInstall { InstallId = id };
+            installs.Add(install);
+        }
+
+        install.LastSeenAt = now;
+        install.Count++;
     }
 
     private static string GetId(bool isCrash, string type, string details) =>

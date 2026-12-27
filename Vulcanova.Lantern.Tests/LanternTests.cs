@@ -4,10 +4,12 @@ using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Hosting;
+using LiteDB;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Vulcanova.Lantern.Accounts;
 using Vulcanova.Lantern.Errors;
+using Vulcanova.Lantern.Installs;
 using Vulcanova.Lantern.Notices;
 
 namespace Vulcanova.Lantern.Tests;
@@ -208,9 +210,33 @@ public sealed class LanternTests : IDisposable
         var metrics = await client.GetStringAsync("/metrics");
         Assert.Contains("lantern_active_installs{window=\"1d\"} 2\n", metrics);
         Assert.Contains("lantern_known_installs 2\n", metrics);
+        Assert.Contains("# TYPE lantern_installs_total counter\nlantern_installs_total 2\n", metrics);
         Assert.Contains("lantern_active_installs_by_app_version{platform=\"ios\",version=\"1.1.0\"} 2\n", metrics);
         Assert.DoesNotContain("1.0.0", metrics);
         Assert.Contains("lantern_notices{status=\"active\"} 1\n", metrics);
+    }
+
+    [Fact]
+    public void RegisteredInstallsAreCountedAfterTheyAreForgotten()
+    {
+        using var database = new LiteDatabase(new MemoryStream());
+        database.GetCollection<Install>("installs").Insert(new Install { Id = Guid.NewGuid(), LastSeenAt = DateTime.UtcNow });
+        var time = new ShiftedTime();
+        var installs = new InstallStore(database, time);
+        Assert.Equal(1, installs.GetStatistics().Registered);
+
+        time.Shift = TimeSpan.FromDays(400);
+        installs.Record(Guid.NewGuid(), "ios", "26", "1.0.0");
+
+        var statistics = new InstallStore(database, time).GetStatistics();
+        Assert.Equal((1, 2), (statistics.Year, statistics.Registered));
+    }
+
+    private sealed class ShiftedTime : TimeProvider
+    {
+        public TimeSpan Shift { get; set; }
+
+        public override DateTimeOffset GetUtcNow() => base.GetUtcNow() + Shift;
     }
 
     [Theory]
@@ -256,6 +282,22 @@ public sealed class LanternTests : IDisposable
         await PostAsync(client, $"/errors/{error.Id}", $"/errors/{error.Id}");
         Assert.True(Assert.Single(Errors.GetAll()).IsCrash);
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/errors/{error.Id}")).StatusCode);
+    }
+
+
+    [Fact]
+    public void OnlyRecentInstallsOfAnErrorAreKept()
+    {
+        var ids = Enumerable.Range(0, ErrorStore.MaxInstalls + 1).Select(_ => Guid.NewGuid()).ToArray();
+
+        foreach (var id in ids)
+        {
+            Errors.Record(false, "Error", "at", "ios", "26", "1.0", id);
+        }
+
+        var error = Assert.Single(Errors.GetAll());
+        Assert.Equal(ids.Length, error.Count);
+        Assert.Equal(ids[1..], error.Installs.Select(x => x.InstallId));
     }
 
     [Fact]

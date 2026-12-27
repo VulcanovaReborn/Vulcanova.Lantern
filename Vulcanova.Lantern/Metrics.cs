@@ -42,7 +42,8 @@ public static class Metrics
             ("window=\"7d\"", installs.Week),
             ("window=\"30d\"", installs.Month)
         ]);
-        AddGauge("lantern_known_installs", "Installs seen within the last year.", [("", installs.Total)]);
+        AddGauge("lantern_known_installs", "Installs seen within the last year.", [("", installs.Year)]);
+        Add("lantern_installs_total", "counter", "Installs ever registered.", [("", installs.Registered)]);
         AddGauge("lantern_active_installs_by_app_version", "Installs seen within 30 days by app version.",
             installs.ByAppVersion.Select(x => ($"platform=\"{x.Platform}\",version=\"{x.Version}\"", x.Count)));
         AddGauge("lantern_active_installs_by_os_version", "Installs seen within 30 days by system version.",
@@ -59,9 +60,12 @@ public static class Metrics
 
         return text.ToString();
 
-        void AddGauge(string name, string help, IEnumerable<(string Labels, int Value)> samples)
+        void AddGauge(string name, string help, IEnumerable<(string Labels, int Value)> samples) =>
+            Add(name, "gauge", help, samples);
+
+        void Add(string name, string type, string help, IEnumerable<(string Labels, int Value)> samples)
         {
-            text.Append($"# HELP {name} {help}\n# TYPE {name} gauge\n");
+            text.Append($"# HELP {name} {help}\n# TYPE {name} {type}\n");
 
             foreach (var (labels, value) in samples)
             {

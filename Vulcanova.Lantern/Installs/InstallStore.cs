@@ -11,6 +11,7 @@ public sealed class InstallStore
     private static readonly TimeSpan Retention = TimeSpan.FromDays(365);
 
     private readonly ILiteCollection<Install> _installs;
+    private readonly ILiteCollection<InstallCounter> _counters;
     private readonly TimeProvider _time;
     private readonly Lock _lock = new();
     private DateTime _lastCleanup;
@@ -20,6 +21,12 @@ public sealed class InstallStore
         _time = time;
         _installs = database.GetCollection<Install>("installs");
         _installs.EnsureIndex(x => x.LastSeenAt);
+        _counters = database.GetCollection<InstallCounter>("installCounters");
+
+        if (_counters.FindById(InstallCounter.SingleId) is null)
+        {
+            _counters.Insert(new InstallCounter { Registered = _installs.Count() });
+        }
     }
 
     private DateTime Now => _time.GetUtcNow().UtcDateTime;
@@ -30,14 +37,27 @@ public sealed class InstallStore
         {
             RemoveForgotten();
 
-            var install = _installs.FindById(id) ?? new Install { Id = id, FirstSeenAt = Now };
+            var known = _installs.FindById(id);
+            var install = known ?? new Install { Id = id, FirstSeenAt = Now };
             install.Platform = platform;
             install.OsVersion = osVersion;
             install.AppVersion = appVersion;
             install.LastSeenAt = Now;
             _installs.Upsert(install);
+
+            if (known is null)
+            {
+                var counter = _counters.FindById(InstallCounter.SingleId);
+                counter.Registered++;
+                _counters.Update(counter);
+            }
         }
     }
+
+    public Install? Find(Guid id) => _installs.FindById(id);
+
+    public IReadOnlyList<Install> GetPage(int page, int size) =>
+        _installs.Query().OrderByDescending(x => x.LastSeenAt).Skip((page - 1) * size).Limit(size).ToArray();
 
     public InstallStatistics GetStatistics()
     {
@@ -49,6 +69,7 @@ public sealed class InstallStore
             active.Count(x => x.LastSeenAt > now - Week),
             active.Length,
             _installs.Count(),
+            _counters.FindById(InstallCounter.SingleId).Registered,
             Group(active, x => x.AppVersion),
             Group(active, x => x.OsVersion));
     }
@@ -87,7 +108,8 @@ public sealed record InstallStatistics(
     int Day,
     int Week,
     int Month,
-    int Total,
+    int Year,
+    int Registered,
     IReadOnlyList<InstallGroup> ByAppVersion,
     IReadOnlyList<InstallGroup> ByOsVersion);
 
