@@ -45,7 +45,7 @@ scrape_configs:
 
 ## GitHub Actions
 
-Każdy pull request i push do `main` buduje projekt, uruchamia testy i buduje obraz. Nowszy push przerywa budowanie poprzedniego. Po pushu do `main` obraz trafia do GitHub Container Registry z tagami `latest` i `sha-<commit>`.
+Każdy pull request i push do `main` buduje projekt, uruchamia testy i buduje obraz. Nowszy push przerywa budowanie poprzedniego. Po pushu do `main` obraz dla amd64 i arm64 trafia do GitHub Container Registry z tagami `latest` i `sha-<commit>`.
 
 ## Testy
 
