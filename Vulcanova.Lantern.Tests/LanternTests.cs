@@ -227,7 +227,7 @@ public sealed class LanternTests : IDisposable
         var time = new ShiftedTime();
         var installs = new InstallStore(database, time);
         Assert.Equal(1, installs.GetStatistics().Registered);
-        var forgotten = installs.GetPage(1, 1).Single().Id;
+        var forgotten = installs.GetAll().Single().Id;
         var uncounted = Guid.NewGuid();
         installs.SaveNote(forgotten, "a");
         installs.SaveNote(uncounted, "a");
@@ -443,6 +443,75 @@ public sealed class LanternTests : IDisposable
         Assert.Contains($"/errors/{error.Id}", await client.GetStringAsync($"/users/{counted}"));
         Assert.Contains($"/errors/{error.Id}", await client.GetStringAsync($"/users/{uncounted}"));
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/users/{unknown}")).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("", "abc")]
+    [InlineData("q=+AAAA1111+", "a")]
+    [InlineData("q=zolw+telefon", "a")]
+    [InlineData("q=telefon+brak", "")]
+    [InlineData("system=android-15", "b")]
+    [InlineData("app=1.0.0", "ab")]
+    [InlineData("backend=librus", "a")]
+    [InlineData("backend=_none", "b")]
+    [InlineData("backend=_unknown", "c")]
+    [InlineData("errors=true", "b")]
+    [InlineData("note=true", "a")]
+    [InlineData("seen=week", "abc")]
+    [InlineData("seen=inactive", "")]
+    [InlineData("app=1.0.0&system=ios-26&q=&seen=", "a")]
+    [InlineData("app=<x>&seen=x&errors=x&p=x", "")]
+    public async Task UsersAreSearchedAndFiltered(string query, string expected)
+    {
+        var ids = new Dictionary<char, Guid>
+        {
+            ['a'] = Guid.Parse("aaaa1111-0000-4000-8000-000000000001"),
+            ['b'] = Guid.Parse("bbbb2222-0000-4000-8000-000000000002"),
+            ['c'] = Guid.Parse("cccc3333-0000-4000-8000-000000000003")
+        };
+        Installs.Record(ids['a'], "ios", "26", "1.0.0", ["librus", "usos"]);
+        Installs.Record(ids['b'], "android", "15", "1.0.0", []);
+        Installs.Record(ids['c'], "ios", "26", "1.1.0");
+        Installs.SaveNote(ids['a'], "Telefon\nŻółw");
+        await ReportErrorAsync(false, "Error", "at", "1.0.0", ids['b']);
+        using var client = await CreateSignedInClientAsync();
+
+        var page = await client.GetStringAsync($"/users?{query}");
+
+        Assert.Equal(expected, string.Concat(ids.Where(x => page.Contains($"/users/{x.Value}")).Select(x => x.Key)));
+        Assert.Equal(query != "", page.Contains($"Znaleziono {expected.Length} z 3."));
+        Assert.DoesNotContain("<x>", page);
+    }
+
+    [Fact]
+    public void ActivityFilterSeparatesRecentFromForgotten()
+    {
+        var now = DateTime.UtcNow;
+        var seen = new[] { 0.5, 3, 20, 40 }.Select(days => new Install { LastSeenAt = now.AddDays(-days) }).ToArray();
+
+        Assert.Equal([1, 2, 3, 1],
+            new[] { InstallFilter.SeenDay, InstallFilter.SeenWeek, InstallFilter.SeenMonth, InstallFilter.NotSeenMonth }
+                .Select(x => seen.Count(install => new InstallFilter { Seen = x }.Matches(install, null, false, now))));
+    }
+
+    [Fact]
+    public async Task FilterIsKeptBetweenPages()
+    {
+        for (var i = 0; i <= UsersModel.PageSize; i++)
+        {
+            Installs.Record(Guid.NewGuid(), "ios", "26", "1.0.0");
+            Installs.Record(Guid.NewGuid(), "ios", "26", "1.1.0");
+        }
+
+        using var client = await CreateSignedInClientAsync();
+        var first = await client.GetStringAsync("/users?app=1.0.0&app=x&area=x&P=1&q=");
+        var next = WebUtility.HtmlDecode(Regex.Match(first, "<a href=\"([^\"]+)\">Następna</a>").Groups[1].Value);
+
+        Assert.Contains("Strona 1 z 2", first);
+        Assert.Contains("app=1.0.0", next);
+        Assert.Contains("<option selected=\"selected\" value=\"1.0.0\">", first);
+        Assert.Single(Regex.Matches(await client.GetStringAsync(next), "/users/[0-9a-f-]{36}"));
+        Assert.Contains("<option selected=\"selected\" value=\"9.9\">9.9 (0)", await client.GetStringAsync("/users?app=9.9&system=x&backend=x"));
     }
 
     [Fact]

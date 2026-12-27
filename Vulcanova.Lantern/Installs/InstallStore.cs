@@ -77,8 +77,7 @@ public sealed class InstallStore
         }
     }
 
-    public IReadOnlyList<Install> GetPage(int page, int size) =>
-        _installs.Query().OrderByDescending(x => x.LastSeenAt).Skip((page - 1) * size).Limit(size).ToArray();
+    public IReadOnlyList<Install> GetAll() => _installs.Query().OrderByDescending(x => x.LastSeenAt).ToArray();
 
     public InstallStatistics GetStatistics()
     {

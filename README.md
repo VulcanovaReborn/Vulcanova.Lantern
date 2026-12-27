@@ -27,7 +27,7 @@ Zapomniane hasło: ustaw w `.env` `LANTERN_RESET_PASSWORD_OF=admin`, uruchom `do
 
 Użytkownik może w aplikacji osobno wyłączyć liczenie instalacji, raporty o błędach i raporty o awariach.
 
-Panel pokazuje w zakładce „Użytkownicy” listę instalacji, a przy każdej jej dzienniki, błędy i miejsce na notatkę. Notatka znika razem z instalacją niewidzianą od roku. Raporty ze starszych wersji aplikacji nie mają identyfikatora.
+Panel pokazuje w zakładce „Użytkownicy” listę instalacji z wyszukiwarką (numer instalacji lub treść notatki) i filtrami, a przy każdej jej dzienniki, błędy i miejsce na notatkę. Notatka znika razem z instalacją niewidzianą od roku. Raporty ze starszych wersji aplikacji nie mają identyfikatora.
 
 ## Prometheus
 

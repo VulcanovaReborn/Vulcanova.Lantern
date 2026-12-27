@@ -54,14 +54,38 @@
         <p class="hint">Instalacja z kontami w kilku dziennikach liczy się przy każdym z nich.</p>
     }
 </section>
-<section class="panel scroll">
+<section class="panel" id="@UsersModel.ListId">
     <h2>Lista użytkowników</h2>
-    @if (Model.Installs.Count == 0)
+    @if (Model.TotalCount == 0)
     {
         <p class="empty">Nie ma jeszcze żadnych użytkowników.</p>
     }
     else
     {
+        <form method="get" action="#@UsersModel.ListId" role="search" class="filters">
+            <label class="wide">Szukaj <input type="search" name="q" value="@Model.Text" placeholder="Numer instalacji lub treść notatki"></label>
+            <label>System <select name="system" asp-for="OperatingSystem" asp-items="Model.Systems"><option value="">wszystkie</option></select></label>
+            <label>Wersja aplikacji <select name="app" asp-for="AppVersion" asp-items="Model.AppVersions"><option value="">wszystkie</option></select></label>
+            <label>Dziennik <select name="backend" asp-for="Backend" asp-items="Model.Backends"><option value="">wszystkie</option></select></label>
+            <label>Ostatnio widziany <select name="seen" asp-for="Seen" asp-items="Model.Activity"><option value="">kiedykolwiek</option></select></label>
+            <div class="wide actions">
+                <label class="check"><input type="checkbox" name="errors" value="true" checked="@Model.WithErrors"> z błędami</label>
+                <label class="check"><input type="checkbox" name="note" value="true" checked="@Model.WithNote"> z notatką</label>
+                @if (Model.IsFiltered)
+                {
+                    <a href="/users#@UsersModel.ListId">Wyczyść</a>
+                }
+                <button>Pokaż</button>
+            </div>
+        </form>
+    }
+    @if (Model.IsFiltered && Model.TotalCount > 0)
+    {
+        <p class="hint" role="status">Znaleziono @Model.FoundCount z @Model.TotalCount.</p>
+    }
+    @if (Model.Installs.Count > 0)
+    {
+        <div class="scroll">
         <table class="list">
             <thead><tr><th>Numer instalacji</th><th>Notatka</th><th>System</th><th>Aplikacja</th><th>Dzienniki</th><th>Pierwszy raz</th><th>Ostatni raz</th><th>Błędy</th></tr></thead>
             <tbody>
@@ -81,6 +105,7 @@
                 }
             </tbody>
         </table>
+        </div>
     }
 </section>
 @if (Model.PageCount > 1)
@@ -88,12 +113,12 @@
     <nav class="pages" aria-label="Strony listy">
         @if (Model.Number > 1)
         {
-            <a asp-page="/Users" asp-route-p="@(Model.Number - 1)">Poprzednia</a>
+            <a asp-page="/Users" asp-all-route-data="Model.GetPageRoute(Model.Number - 1)" asp-fragment="@UsersModel.ListId">Poprzednia</a>
         }
         <span>Strona @Model.Number z @Model.PageCount</span>
         @if (Model.Number < Model.PageCount)
         {
-            <a asp-page="/Users" asp-route-p="@(Model.Number + 1)">Następna</a>
+            <a asp-page="/Users" asp-all-route-data="Model.GetPageRoute(Model.Number + 1)" asp-fragment="@UsersModel.ListId">Następna</a>
         }
     </nav>
 }
